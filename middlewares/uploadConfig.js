@@ -6,47 +6,40 @@
  */
 
 const multer = require('multer');
-const multerS3 = require('multer-s3');
-const { S3Client } = require('@aws-sdk/client-s3');
+const { v2: cloudinary } = require('cloudinary');
+const { CloudinaryStorage } = require('multer-storage-cloudinary');
 
-// Initialisation du client S3 pour Scaleway
+
+// Initialisation du client cloudinary
 // Configuration de l'accès au stockage avec les variables d'environnement
-const s3 = new S3Client({
-  region: process.env.SCALEWAY_REGION,
-  endpoint: process.env.SCALEWAY_ENDPOINT,
-  credentials: {
-    accessKeyId: process.env.SCALEWAY_ACCESS_KEY,
-    secretAccessKey: process.env.SCALEWAY_SECRET_KEY
-  }
+const storage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: async (req, file) => {
+    // Récupère le dossier cible ou utilise un dossier par défaut
+    const folderPath = process.env.CLOUDINARY_FOLDER || 'grp_default';
+
+    // Détection dynamique du type de média pour que Cloudinary accepte à la fois les vidéos et les images
+    const isVideo = file.mimetype.startsWith('video');
+
+    // Génère un nom unique (sans l'extension, Cloudinary la gère automatiquement)
+    const publicId = Date.now() + '_' + file.originalname.split('.')[0].replace(/\s+/g, '_');
+
+    return {
+      folder: folderPath,
+      public_id: publicId,
+      // 'auto' est indispensable pour envoyer à la fois des images (png, jpg...) et des vidéos (mp4, mov...)
+      resource_type: 'auto', 
+      // Équivalent du 'public-read' de S3 : le fichier est accessible via son URL
+      access_mode: 'public', 
+    };
+  },
 });
 
 // Configuration du stockage Multer-S3
 const upload = multer({
-  storage: multerS3({
-    s3: s3,
-    bucket: process.env.SCALEWAY_BUCKET_NAME,
-    // Rend le fichier lisible publiquement (nécessaire pour la galerie)
-    acl: 'public-read',
+  storage: storage,
     
-    // Stockage de métadonnées optionnelles en BDD S3
-    metadata: (req, file, cb) => { 
-      cb(null, { fieldName: file.fieldname }); 
-    },
-    
-    // Définition du chemin et du nom du fichier
-    key: (req, file, cb) => {
-      // Récupère le dossier cible (ex: LARM) ou utilise un dossier par défaut
-      const folder = process.env.SCALEWAY_FOLDER || 'grp_default';
-      
-      // Génère un nom unique : TIMESTAMP_NOM_DU_FICHIER.ext
-      // On remplace les espaces par des underscores pour éviter les erreurs d'URL
-      const filename = Date.now() + '_' + file.originalname.replace(/\s+/g, '_');
-      
-      // On retourne le chemin complet : "dossier/nom_du_fichier"
-      cb(null, `${folder}/${filename}`);
-    }
-  }),
-
+   
   // Limites de sécurité
   limits: { 
     // Limite fixée à 300 Mo (300 * 1024 * 1024 octets)

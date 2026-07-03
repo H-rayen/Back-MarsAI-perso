@@ -27,10 +27,10 @@ const submitForm = async (req, res) => {
     const data = req.body;
 
     // Récupération des URLs Scaleway (Multer-S3 injecte .location)
-    const coverUrl = req.files?.['cover_image']?.[0]?.location || null;
-    const videoUrl = req.files?.['video_file']?.[0]?.location || null;
+    const coverUrl = req.files?.['cover_image']?.[0]?.path || null;
+    const videoUrl = req.files?.['video_file']?.[0]?.path || null;
 
-    if (!videoUrl) throw new Error("Le téléchargement de la vidéo sur S3 a échoué.");
+    if (!videoUrl) throw new Error("Le téléchargement de la vidéo sur Cloudinary a échoué.");
 
     // 1. Gestion Réalisateur
     let directorId;
@@ -64,7 +64,7 @@ const submitForm = async (req, res) => {
       submitted_at: new Date(),
       youtube_url: `PENDING_${Date.now()}`,
       cover_image: coverUrl,
-      video_local_path: videoUrl, // URL S3
+      video_local_path: videoUrl, // URL cloudinary
       duration: parseInt(data.duration, 10),
       is_hybrid: parseInt(data.is_hybrid, 10),
       original_language: data.original_language,
