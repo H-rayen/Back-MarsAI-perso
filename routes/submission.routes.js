@@ -7,10 +7,11 @@ const movieValidation = require('../validators/movie.validation');
 const infoIa = require('../validators/InfoIa');
 const { validate } = require('../middlewares/validate');
 
-router.post('/',
+router.post(
+  '/',
   upload.fields([
     { name: 'cover_image', maxCount: 1 },
-    { name: 'video_file', maxCount: 1 }
+    { name: 'video_file', maxCount: 1 },
   ]),
   directorValidation,
   movieValidation,

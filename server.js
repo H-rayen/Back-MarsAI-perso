@@ -69,6 +69,15 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok' });
 });
 
+// Middleware de gestion d'erreur global pour éviter d'envoyer du HTML
+app.use((err, req, res, next) => {
+  console.error('❌ Erreur globale serveur :', err.message || err);
+  res.status(500).json({
+    success: false,
+    error: err.message || 'Erreur interne du serveur',
+  });
+});
+
 // --- DÉMARRAGE DU SERVEUR ---
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
